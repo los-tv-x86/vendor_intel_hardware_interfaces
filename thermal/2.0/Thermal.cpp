@@ -56,13 +56,15 @@ using ::android::hardware::thermal::V1_0::ThermalStatus;
 using ::android::hardware::thermal::V1_0::ThermalStatusCode;
 
 static const int CPU_COUNT = 64;
-static const std::array<const char*, CPU_COUNT> CPU_LABEL = [] {
-    std::array<const char*, CPU_COUNT> labels{};
+static char CPU_LABEL_BUF[CPU_COUNT][8];
+static const char* CPU_LABEL[CPU_COUNT];
+
+static void init_cpu_labels() {
     for (int i = 0; i < CPU_COUNT; ++i) {
-        labels[i] = ("CPU" + std::to_string(i)).c_str();
+        snprintf(CPU_LABEL_BUF[i], sizeof(CPU_LABEL_BUF[i]), "CPU%d", i);
+        CPU_LABEL[i] = CPU_LABEL_BUF[i];
     }
-    return labels;
-}();
+}
 
 struct zone_info {
 	uint32_t temperature;
@@ -481,6 +483,8 @@ int Thermal::thermal_get_cpu_usages(CpuUsage *list)
         fclose(file);
         return errno ? -errno : -EIO;
     }
+
+    init_cpu_labels();
 
     while ((read = getline(&line, &len, file)) != -1) {
         // Skip non "cpu[0-9]" lines.
